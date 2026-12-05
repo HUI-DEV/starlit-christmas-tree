@@ -198,7 +198,7 @@ h1 { word-break: break-word; }
 
             <div class="setup-group">
                 <label class="setup-label">祝福语</label>
-                <input type="text" id="greeting-input" class="setup-input" placeholder="Merry Christmas" value="Merry Christmas" maxlength="25">
+                <input type="text" id="greeting-input" class="setup-input" placeholder="圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富" value="圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富" maxlength="25">
             </div>
 
             <div class="setup-group">
@@ -226,7 +226,7 @@ h1 { word-break: break-word; }
     <canvas id="fireworks-canvas"></canvas>
 
     <div id="ui-layer">
-        <h1 id="main-title">Merry Christmas</h1>
+        <h1 id="main-title">圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富</h1>
     </div>
 
     <!-- WEBCAM -->
@@ -244,6 +244,51 @@ h1 { word-break: break-word; }
         let globalStream = null;
         // ?demo=1 跳过授权与设置页，直接看画面（调试 / 截图用）
         const DEMO = new URLSearchParams(location.search).has('demo');
+
+        // ===== 定制内容（送礼定制）=====
+        const DEFAULT_GREETING = '圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富';
+        const DEFAULT_PHOTOS = [
+            'assets/photos/photo1.png',
+            'assets/photos/photo2.png',
+            'assets/photos/photo3.png',
+            'assets/photos/photo4.png',
+            'assets/photos/photo5.png',
+            'assets/photos/photo6.png',
+            'assets/photos/photo7.png',
+            'assets/photos/photo8.png',
+            'assets/photos/photo9.png'
+        ];
+        const DEFAULT_MUSIC = 'assets/bgm.mp3';
+        const SKIP_SETUP = true; // true = 点「开始体验」后跳过设置页，直接进入定制好的圣诞树
+
+        let defaultPhotos = [];
+        function preloadDefaultPhotos(cb) {
+            if (!DEFAULT_PHOTOS.length) { cb(); return; }
+            let remaining = DEFAULT_PHOTOS.length;
+            DEFAULT_PHOTOS.forEach(src => {
+                const img = new Image();
+                img.onload = () => { defaultPhotos.push({ src: src, aspect: img.width / img.height }); if (--remaining === 0) cb(); };
+                img.onerror = () => { if (--remaining === 0) cb(); };
+                img.src = src;
+            });
+        }
+        let defaultAudio = null;
+        function ensureDefaultAudio() {
+            if (!defaultAudio && DEFAULT_MUSIC) {
+                defaultAudio = new Audio(DEFAULT_MUSIC);
+                defaultAudio.loop = true;
+                defaultAudio.volume = 0.5;
+                defaultAudio.preload = 'auto';
+                defaultAudio.load();
+            }
+            return defaultAudio;
+        }
+        function playDefaultMusic() {
+            if (!DEFAULT_MUSIC) return;
+            const audio = ensureDefaultAudio();
+            audio.play().catch(e => console.log("Audio play failed:", e));
+        }
+        ensureDefaultAudio(); // 页面一加载就开始预下载背景音乐，点击后能立即播放
 
         // 兜底：任何脚本异常都直接显示在加载页上，避免"打开是一片黑、不知道哪出错"
         window.addEventListener('error', function (e) {
@@ -284,6 +329,7 @@ h1 { word-break: break-word; }
             btn.style.display = 'none';
             spinner.style.display = 'block';
             status.innerText = "正在请求摄像头权限…";
+            if (SKIP_SETUP) playDefaultMusic();
 
             try {
                 globalStream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -298,7 +344,11 @@ h1 { word-break: break-word; }
 
             setTimeout(() => {
                 document.getElementById('system-loader').style.display = 'none';
-                document.getElementById('setup-screen').style.display = 'flex';
+                if (SKIP_SETUP) {
+                    preloadDefaultPhotos(() => finishSetupAndReveal());
+                } else {
+                    document.getElementById('setup-screen').style.display = 'flex';
+                }
             }, 800);
         }
 
@@ -328,11 +378,12 @@ h1 { word-break: break-word; }
         }
 
         function finishSetupAndReveal() {
-            const greeting = document.getElementById('greeting-input').value.trim() || "Merry Christmas";
+            const greeting = document.getElementById('greeting-input').value.trim() || DEFAULT_GREETING;
             document.getElementById('main-title').innerText = greeting;
 
-            if (userPhotos.length > 0 && window.addPhotosToRunningScene) {
-                window.addPhotosToRunningScene(userPhotos);
+            const photos = userPhotos.length > 0 ? userPhotos : defaultPhotos;
+            if (photos.length > 0 && window.addPhotosToRunningScene) {
+                window.addPhotosToRunningScene(photos);
             }
 
             if (userAudio) {
@@ -341,6 +392,8 @@ h1 { word-break: break-word; }
                 audio.loop = true;
                 audio.volume = 0.5;
                 audio.play().catch(e => console.log("Audio play failed:", e));
+            } else if (!SKIP_SETUP) {
+                playDefaultMusic();
             }
 
             const setupScreen = document.getElementById('setup-screen');
