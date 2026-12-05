@@ -27,13 +27,13 @@
             color: #fff6e2;
             font-size: clamp(18px, 3vw, 30px);
             margin: 0;
-            font-weight: 500;
-            letter-spacing: 2px;
+            font-weight: 400;
+            letter-spacing: 3px;
             text-shadow: 0 0 22px rgba(255, 226, 160, 0.55), 0 0 54px rgba(255, 176, 70, 0.32);
             background-image: linear-gradient(to bottom, #fffdf4 0%, #ffe3a2 45%, #f7bd5c 75%, #e09a35 100%);
             background-clip: text; -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+            font-family: 'Cinzel', 'PingFang SC', 'Microsoft YaHei', serif;
             opacity: 0.96;
             text-align: center;
             padding: 0 24px;
@@ -202,7 +202,7 @@ h1 { word-break: break-word; }
 
             <div class="setup-group">
                 <label class="setup-label">祝福语</label>
-                <input type="text" id="greeting-input" class="setup-input" placeholder="圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富" value="圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富" maxlength="25">
+                <input type="text" id="greeting-input" class="setup-input" placeholder="Merry Christmas" value="Merry Christmas" maxlength="25">
             </div>
 
             <div class="setup-group">
@@ -230,7 +230,7 @@ h1 { word-break: break-word; }
     <canvas id="fireworks-canvas"></canvas>
 
     <div id="ui-layer">
-        <h1 id="main-title">圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富</h1>
+        <h1 id="main-title">Merry Christmas</h1>
     </div>
 
     <!-- WEBCAM -->
@@ -250,7 +250,7 @@ h1 { word-break: break-word; }
         const DEMO = new URLSearchParams(location.search).has('demo');
 
         // ===== 定制内容（送礼定制）=====
-        const DEFAULT_GREETING = '圣诞快乐！小孩子才要圣诞礼物，成年人要一夜暴富';
+        const DEFAULT_GREETING = 'Merry Christmas';
         const DEFAULT_PHOTOS = [
             'assets/photos/photo1.png',
             'assets/photos/photo2.png',
@@ -260,7 +260,13 @@ h1 { word-break: break-word; }
             'assets/photos/photo6.png',
             'assets/photos/photo7.png',
             'assets/photos/photo8.png',
-            'assets/photos/photo9.png'
+            'assets/photos/photo9.png',
+            'assets/photos/photo10.png',
+            'assets/photos/photo11.png',
+            'assets/photos/photo12.png',
+            'assets/photos/photo13.png',
+            'assets/photos/photo14.png',
+            'assets/photos/photo15.png'
         ];
         const DEFAULT_MUSIC = 'assets/bgm.mp3';
         const SKIP_SETUP = true; // true = 点「开始体验」后跳过设置页，直接进入定制好的圣诞树
@@ -430,6 +436,8 @@ h1 { word-break: break-word; }
         let fwWidth, fwHeight, fwScale;
         let particles = [];
         let smokes = [];
+        let lastFireworksAt = 0;                 // 上次烟花触发时间（用于冷却）
+        const FIREWORKS_COOLDOWN = 8000;         // 烟花冷却 8 秒，避免频繁触发显得乱
 
         const glowCanvas = document.createElement('canvas'); glowCanvas.width = 32; glowCanvas.height = 32;
         const gCtx = glowCanvas.getContext('2d'); const gradG = gCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -539,23 +547,23 @@ h1 { word-break: break-word; }
 
         function triggerChapter3Fireworks() {
             const cx = fwWidth / 2; const targetBaseY = fwHeight * 0.22; const spreadW = fwWidth * 0.62;
-            const startX = cx - spreadW / 2; const stepX = spreadW / 4;
-            for (let i = 0; i < 5; i++) {
+            const startX = cx - spreadW / 2; const stepX = spreadW / 3;
+            for (let i = 0; i < 3; i++) {
                 const targetX = startX + stepX * i;
                 const targetY = targetBaseY + random(-50, 50) * fwScale;
                 const depth = random(0.8, 1.2);
                 setTimeout(() => { particles.push(new Shell(cx, fwHeight, targetX, targetY, 'willow', depth)); }, i * 200);
             }
             setTimeout(() => {
-                for (let i = 0; i < 6; i++) {
-                    const x = (i < 3) ? (fwWidth * 0.15 + i*30*fwScale) : (fwWidth * 0.85 - (i-3)*30*fwScale);
-                    const tx = x + (i < 3 ? 50 : -50) * fwScale;
+                for (let i = 0; i < 4; i++) {
+                    const x = (i < 2) ? (fwWidth * 0.15 + i*30*fwScale) : (fwWidth * 0.85 - (i-2)*30*fwScale);
+                    const tx = x + (i < 2 ? 50 : -50) * fwScale;
                     setTimeout(() => { particles.push(new Shell(x, fwHeight, tx, fwHeight*0.6, 'comet', 0.8)); }, i * 150);
                 }
             }, 1200);
             setTimeout(() => {
-                for (let i = 0; i < 3; i++) {
-                    const x = cx + (i - 1) * 200 * fwScale;
+                for (let i = 0; i < 2; i++) {
+                    const x = cx + (i - 0.5) * 200 * fwScale;
                     setTimeout(() => { particles.push(new Shell(x, fwHeight, x, fwHeight*0.3, 'willow', 1.0)); }, i * 300);
                 }
             }, 2000);
@@ -1302,7 +1310,11 @@ h1 { word-break: break-word; }
             if (STATE.mode === newState) return;
             if (newState === 'SCATTER') STATE.hasExpandedOnce = true;
             if (newState === 'TREE' && STATE.mode === 'SCATTER' && STATE.hasExpandedOnce) {
-                triggerChapter3Fireworks();
+                const now = performance.now();
+                if (now - lastFireworksAt > FIREWORKS_COOLDOWN) {
+                    lastFireworksAt = now;
+                    triggerChapter3Fireworks();
+                }
             }
             STATE.mode = newState;
             STATE.focusTarget = null;
